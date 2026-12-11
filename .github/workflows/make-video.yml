@@ -3,8 +3,13 @@ name: Make video
 on:
   workflow_dispatch:
     inputs:
+      format:
+        description: "Video format"
+        type: choice
+        options: [what-if, sleep-history]
+        default: what-if
       topic:
-        description: "Topic (leave empty to use the next one in topics.txt)"
+        description: "Topic (leave empty to use the next one in the topics list)"
         required: false
       upload:
         description: "Upload to YouTube as private"
@@ -12,7 +17,7 @@ on:
         default: true
   # Turn on the schedule once a manual run has worked: remove the # from the next two lines.
   # schedule:
-  #   - cron: "17 14 * * 1,4"   # Mondays and Thursdays, 14:17 UTC
+  #   - cron: "17 14 * * *"     # every day at 14:17 UTC (scheduled runs make "What If" videos)
 
 permissions:
   contents: write
@@ -43,11 +48,11 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: |
-            output/*/outline.json
-            output/*/credits.json
-            output/*/script
-            output/*/audio
-            output/*/images
+            output/*/*/outline.json
+            output/*/*/credits.json
+            output/*/*/script
+            output/*/*/audio
+            output/*/*/images
           key: work-${{ github.run_id }}
           restore-keys: work-
 
@@ -60,24 +65,25 @@ jobs:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          FORMAT: ${{ inputs.format || 'what-if' }}
           TOPIC: ${{ inputs.topic }}
           UPLOAD: ${{ inputs.upload }}
         run: |
-          args=()
+          args=(--format "$FORMAT")
           if [ -n "$TOPIC" ]; then args+=(--topic "$TOPIC"); fi
           if [ "$UPLOAD" = "false" ]; then args+=(--no-upload); fi
           python run.py "${args[@]}"
 
-      - name: Save unfinished work
-        if: always()
+      - name: Save unfinished work (only when the run failed)
+        if: failure() || cancelled()
         uses: actions/cache/save@v4
         with:
           path: |
-            output/*/outline.json
-            output/*/credits.json
-            output/*/script
-            output/*/audio
-            output/*/images
+            output/*/*/outline.json
+            output/*/*/credits.json
+            output/*/*/script
+            output/*/*/audio
+            output/*/*/images
           key: work-${{ github.run_id }}-${{ github.run_attempt }}
 
       - name: Keep script, thumbnail and description
@@ -86,19 +92,19 @@ jobs:
         with:
           name: video-details
           path: |
-            output/*/outline.json
-            output/*/script
-            output/*/thumbnail.jpg
-            output/*/description.txt
+            output/*/*/outline.json
+            output/*/*/script
+            output/*/*/thumbnail.jpg
+            output/*/*/description.txt
           retention-days: 30
           if-no-files-found: ignore
 
       - name: Keep the video file (when not uploaded)
-        if: inputs.upload == false
+        if: github.event_name == 'workflow_dispatch' && inputs.upload == false
         uses: actions/upload-artifact@v4
         with:
           name: video
-          path: output/*/video.mp4
+          path: output/*/*/video.mp4
           retention-days: 7
           compression-level: 0
 
@@ -107,5 +113,5 @@ jobs:
         run: |
           git config user.name "video-factory"
           git config user.email "video-factory@users.noreply.github.com"
-          git add published.txt
-          git diff --cached --quiet || (git commit -m "Published: $(tail -1 published.txt)" && git push)
+          git add published/
+          git diff --cached --quiet || (git commit -m "Record published video" && git push)

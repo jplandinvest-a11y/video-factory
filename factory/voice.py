@@ -58,7 +58,7 @@ def _tts(text: str, prev: str, nxt: str, cfg: dict, voice_id: str) -> bytes:
 def narrate(chapter_files: list[Path], out: Path, cfg: dict) -> list[Path]:
     voice_id = cfg["voice"]["voice_id"] or os.environ.get("ELEVENLABS_VOICE_ID", "")
     if not voice_id:
-        raise RuntimeError("Set ELEVENLABS_VOICE_ID (a secret) or voice.voice_id in config.toml")
+        raise RuntimeError("Set ELEVENLABS_VOICE_ID (a secret) or voice.voice_id in formats/sleep-history.toml")
     audio_dir = out / "audio"
     audio_dir.mkdir(exist_ok=True)
     results = []

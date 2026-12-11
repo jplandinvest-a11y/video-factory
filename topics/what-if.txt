@@ -1,0 +1,43 @@
+# One topic per line. The factory takes the first one not yet in published/what-if.txt.
+# Lines starting with # are ignored. Mix the categories so the channel never feels repetitive.
+
+# Your body
+What If You Were 2 Feet Taller?
+What If You Never Slept Again?
+What If You Only Ate Fast Food for a Year?
+What If You Stopped Drinking Water for a Week?
+What If Humans Could Breathe Underwater?
+What If You Had a Photographic Memory?
+
+# Money and life
+What If You Woke Up With $1 Million Tomorrow?
+What If You Won the Lottery Twice?
+What If Money Disappeared Overnight?
+What If You Lived on $1 a Day for a Month?
+What If You Never Had to Work Again?
+
+# Earth and disasters
+What If It Never Stopped Raining?
+What If the Earth Stopped Spinning for One Second?
+What If All the Ice on Earth Melted Tomorrow?
+What If Yellowstone Erupted Today?
+What If the Moon Disappeared?
+What If There Were No More Bees?
+
+# Space
+What If You Fell Into a Black Hole?
+What If the Sun Went Out for One Day?
+What If You Lived on Mars for a Year?
+What If Earth Had Rings Like Saturn?
+
+# Survival
+What If You Were Stranded on a Desert Island?
+What If the Internet Shut Down Forever?
+What If You Were the Last Person on Earth?
+What If Electricity Stopped Working Worldwide?
+What If You Got Lost in the Amazon Rainforest?
+
+# History twists
+What If the Dinosaurs Never Went Extinct?
+What If the Roman Empire Never Fell?
+What If Nobody Ever Invented the Wheel?

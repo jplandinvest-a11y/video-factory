@@ -1,4 +1,5 @@
-# Video factory settings. Change these, commit, and the next run uses them.
+# Sleep-history format: long, calm history stories to fall asleep to.
+# Change these, commit, and the next run uses them.
 
 [channel]
 name = "Sleepy History"            # placeholder until you pick the real channel name

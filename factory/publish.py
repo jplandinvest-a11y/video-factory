@@ -13,11 +13,13 @@ FONT_PATHS = [
 ]
 
 
-def thumbnail(image: Path, text: str, target: Path) -> Path:
+def thumbnail(image: Path, text: str, target: Path, top: bool = False) -> Path:
     img = Image.open(image).convert("RGB").resize((1280, 720))
-    img = ImageEnhance.Brightness(img).enhance(0.6)
+    if not top:
+        img = ImageEnhance.Brightness(img).enhance(0.6)
     draw = ImageDraw.Draw(img)
-    font_path = next((p for p in FONT_PATHS if Path(p).exists()), None)
+    fonts = FONT_PATHS[::-1] if top else FONT_PATHS   # bold sans for "What If", serif for history
+    font_path = next((p for p in fonts if Path(p).exists()), None)
     size = 120
     while True:
         font = ImageFont.truetype(font_path, size) if font_path else ImageFont.load_default(size)
@@ -26,21 +28,26 @@ def thumbnail(image: Path, text: str, target: Path) -> Path:
             break
         size -= 8
     x = (1280 - (box[2] - box[0])) / 2
-    y = 720 - (box[3] - box[1]) - 70
-    draw.multiline_text((x, y), text.upper(), font=font, fill=(255, 236, 190), align="center",
-                        stroke_width=6, stroke_fill=(20, 12, 5))
+    y = 40 - box[1] if top else 720 - box[3] - 50
+    fill = (255, 255, 255) if top else (255, 236, 190)
+    draw.multiline_text((x, y), text.upper(), font=font, fill=fill, align="center",
+                        stroke_width=8 if top else 6, stroke_fill=(10, 10, 10))
     img.save(target, quality=90)
     return target
 
 
 def description(outline: dict, starts: list[float], out: Path, cfg: dict) -> str:
-    lines = [outline["description"].strip(), "", "Chapters:"]
-    for start, ch in zip(starts, outline["chapters"]):
-        lines.append(f"{timestamp(start)} {ch['title']}")
+    lines = [outline["description"].strip()]
+    if outline.get("chapters"):
+        lines += ["", "Chapters:"]
+        for start, ch in zip(starts, outline["chapters"]):
+            lines.append(f"{timestamp(start)} {ch['title']}")
     credits = read_json(out / "credits.json") if (out / "credits.json").exists() else {}
     art = [c for c in credits.values() if not c.get("ai")]
     lines += ["", "Narration is AI-generated, from a script researched and written with AI assistance."]
-    if any(c.get("ai") for c in credits.values()):
+    if not credits:
+        lines.append("Illustrations are AI-generated.")
+    elif any(c.get("ai") for c in credits.values()):
         lines.append("Some illustrations are AI-generated paintings.")
     if art:
         lines += ["", "Public-domain artwork via Wikimedia Commons:"]

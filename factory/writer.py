@@ -82,7 +82,7 @@ class Writer:
         if msg.stop_reason == "refusal":
             raise RuntimeError(f"Claude declined this request: {msg.stop_details}")
         if msg.stop_reason == "max_tokens":
-            raise RuntimeError("Claude ran out of room; lower chapter_words in config.toml.")
+            raise RuntimeError("Claude ran out of room; lower chapter_words in formats/sleep-history.toml.")
         return "".join(b.text for b in msg.content if b.type == "text").strip()
 
     def outline(self, topic: str, out: Path) -> dict:

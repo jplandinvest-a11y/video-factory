@@ -11,9 +11,15 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "output"
 
 
-def load_config() -> dict:
-    with open(ROOT / "config.toml", "rb") as f:
-        return tomllib.load(f)
+FORMATS = ("what-if", "sleep-history")
+
+
+def load_config(fmt: str) -> dict:
+    """Settings for one video format, from formats/<fmt>.toml."""
+    with open(ROOT / "formats" / f"{fmt}.toml", "rb") as f:
+        cfg = tomllib.load(f)
+    cfg["format"] = fmt
+    return cfg
 
 
 def slugify(text: str) -> str:
@@ -24,9 +30,9 @@ def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
 
 
-def run(cmd: list[str]) -> None:
+def run(cmd: list[str], cwd: Path | None = None) -> None:
     """Run a command and stop with its error output if it fails."""
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = subprocess.run(cmd, capture_output=True, text=True, cwd=cwd)
     if result.returncode != 0:
         sys.stderr.write(result.stderr[-4000:])
         raise RuntimeError(f"Command failed: {' '.join(cmd[:4])} ...")

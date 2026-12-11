@@ -1,9 +1,10 @@
-"""Make one sleep-history video from start to finish.
+"""Make one video from start to finish.
 
-    python run.py                      # next topic from topics.txt
-    python run.py --topic "Life in Ancient Rome"
-    python run.py --no-upload          # make the video but don't upload it
-    python run.py --test               # quick 1-minute dry run with no API keys
+    python run.py                                   # next "What If" topic
+    python run.py --format sleep-history            # next sleep-history topic
+    python run.py --topic "What If You Never Slept Again?"
+    python run.py --no-upload                       # make the video but don't upload it
+    python run.py --test                            # free dry run with placeholders, no API keys
 """
 import argparse
 import random
@@ -12,82 +13,118 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
-from factory.common import OUTPUT, ROOT, load_config, log, run, slugify, write_json
-
-TOPICS = ROOT / "topics.txt"
-DONE = ROOT / "published.txt"
+from factory.common import FORMATS, OUTPUT, ROOT, load_config, log, run, slugify, write_json
 
 
-def next_topic() -> str:
-    done = set(DONE.read_text().splitlines()) if DONE.exists() else set()
-    for line in TOPICS.read_text().splitlines():
+def next_topic(fmt: str) -> str:
+    done_file = ROOT / "published" / f"{fmt}.txt"
+    done = set(done_file.read_text().splitlines()) if done_file.exists() else set()
+    for line in (ROOT / "topics" / f"{fmt}.txt").read_text().splitlines():
         line = line.strip()
         if line and not line.startswith("#") and line not in done:
             return line
-    raise SystemExit("No unused topics left in topics.txt - add more.")
+    raise SystemExit(f"No unused topics left in topics/{fmt}.txt - add more.")
 
 
-def fake_assets(out: Path, cfg: dict):
-    """Placeholder script, silent audio and coloured pictures, to test rendering for free."""
-    outline = {
-        "topic": "Test", "video_title": "Test Video | History for Sleep", "title_options": [],
-        "thumbnail_text": "Test Video", "description": "A test run of the video factory.", "tags": ["test"],
-        "chapters": [{"title": f"Chapter {i}", "summary": "", "scenes": [{"search": "", "prompt": ""}] * 2}
-                     for i in range(1, 4)],
-    }
-    write_json(out / "outline.json", outline)
-    (out / "audio").mkdir(exist_ok=True)
-    (out / "images").mkdir(exist_ok=True)
-    audio, images = [], []
-    for ci in range(3):
-        a = out / "audio" / f"ch{ci + 1:02d}.mp3"
-        run(["ffmpeg", "-y", "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=44100", "-t", "18",
-             "-af", "volume=0.05", "-c:a", "libmp3lame", str(a)])
-        audio.append(a)
-        row = []
-        for si in range(2):
-            p = out / "images" / f"ch{ci + 1:02d}_{si + 1:02d}.jpg"
-            img = Image.new("RGB", (cfg["video"]["width"], cfg["video"]["height"]),
-                            tuple(random.randint(40, 160) for _ in range(3)))
-            ImageDraw.Draw(img).ellipse((760, 340, 1160, 740), outline="white", width=12)
-            img.save(p)
-            row.append(p)
-        images.append(row)
+# ---------- free test mode ----------
+
+def _fake_image(path: Path, cfg: dict) -> Path:
+    img = Image.new("RGB", (cfg["video"]["width"], cfg["video"]["height"]),
+                    tuple(random.randint(40, 160) for _ in range(3)))
+    ImageDraw.Draw(img).ellipse((760, 340, 1160, 740), outline="white", width=12)
+    img.save(path)
+    return path
+
+
+def _fake_audio(path: Path, seconds: float) -> Path:
+    run(["ffmpeg", "-y", "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=44100", "-t", str(seconds),
+         "-af", "volume=0.05", "-c:a", "libmp3lame", str(path)])
+    return path
+
+
+def fake_sleep(out: Path, cfg: dict):
+    outline = {"topic": "Test", "video_title": "Test Video | History for Sleep", "thumbnail_text": "Test Video",
+               "description": "A test run of the video factory.", "tags": ["test"],
+               "chapters": [{"title": f"Chapter {i}", "summary": "", "scenes": [{}] * 2} for i in range(1, 4)]}
+    for d in ("audio", "images"):
+        (out / d).mkdir()
+    audio = [_fake_audio(out / "audio" / f"ch{c}.mp3", 18) for c in range(1, 4)]
+    images = [[_fake_image(out / "images" / f"ch{c}_{s}.jpg", cfg) for s in (1, 2)] for c in range(1, 4)]
     return outline, audio, images
 
 
+def fake_whatif(out: Path, cfg: dict):
+    lines = ["You wake up one morning and something is very wrong.",
+             "Your bed feels tiny and your feet hang off the end.",
+             "Overnight, you have grown two whole feet taller.",
+             "At first it feels amazing. You can see over everyone in the crowd.",
+             "But your heart is already working harder than ever before.",
+             "So would you want to be this tall? Tell us in the comments."]
+    outline = {"topic": "Test", "video_title": "What If You Were 2 Feet Taller? (test)", "thumbnail_text": "WHAT IF?",
+               "description": "A test run of the What If format.", "tags": ["test"],
+               "scenes": [{"narration": n, "image_prompt": ""} for n in lines]}
+    for d in ("audio", "images"):
+        (out / d).mkdir()
+    voiced = []
+    for i, text in enumerate(lines):
+        words = text.split()
+        step = 3.5 / len(words)
+        timing = [[w, k * step, (k + 0.8) * step] for k, w in enumerate(words)]
+        voiced.append((_fake_audio(out / "audio" / f"s{i:03d}.mp3", 4), timing))
+    images = [_fake_image(out / "images" / f"s{i:03d}.jpg", cfg) for i in range(len(lines))]
+    return outline, voiced, images, _fake_image(out / "images" / "thumbnail_base.jpg", cfg)
+
+
+# ---------- main ----------
+
 def main():
     parser = argparse.ArgumentParser()
+    parser.add_argument("--format", choices=FORMATS, default="what-if")
     parser.add_argument("--topic")
     parser.add_argument("--no-upload", action="store_true")
     parser.add_argument("--test", action="store_true")
     args = parser.parse_args()
-    cfg = load_config()
+    fmt = args.format
+    cfg = load_config(fmt)
 
     from factory.publish import description, thumbnail
-    from factory.render import render
 
     if args.test:
-        out = OUTPUT / "test"
+        out = OUTPUT / f"test-{fmt}"
         shutil.rmtree(out, ignore_errors=True)
         out.mkdir(parents=True)
-        outline, audio, images = fake_assets(out, cfg)
     else:
-        from factory.images import make_images
-        from factory.voice import narrate
-        from factory.writer import Writer
-
-        topic = args.topic or next_topic()
-        out = OUTPUT / slugify(topic)
+        topic = args.topic or next_topic(fmt)
+        out = OUTPUT / fmt / slugify(topic)
         out.mkdir(parents=True, exist_ok=True)   # re-running resumes where it stopped
-        writer = Writer(cfg)
-        outline = writer.outline(topic, out)
-        scripts = writer.chapters(outline, out)
-        audio = narrate(scripts, out, cfg)
-        images = make_images(outline, out, cfg)
 
-    video, starts = render(audio, images, out, cfg)
-    thumb = thumbnail(images[0][0], outline["thumbnail_text"], out / "thumbnail.jpg")
+    if fmt == "what-if":
+        from factory import whatif
+        if args.test:
+            outline, voiced, images, thumb_base = fake_whatif(out, cfg)
+        else:
+            outline = whatif.plan(topic, out, cfg)
+            voiced = whatif.voice(outline, out, cfg)
+            images, thumb_base = whatif.pictures(outline, out, cfg)
+        video = whatif.render(voiced, images, out, cfg)
+        thumb = thumbnail(thumb_base, outline["thumbnail_text"], out / "thumbnail.jpg", top=True)
+        starts = []
+    else:
+        from factory.render import render
+        if args.test:
+            outline, audio, images = fake_sleep(out, cfg)
+        else:
+            from factory.images import make_images
+            from factory.voice import narrate
+            from factory.writer import Writer
+            writer = Writer(cfg)
+            outline = writer.outline(topic, out)
+            scripts = writer.chapters(outline, out)
+            audio = narrate(scripts, out, cfg)
+            images = make_images(outline, out, cfg)
+        video, starts = render(audio, images, out, cfg)
+        thumb = thumbnail(images[0][0], outline["thumbnail_text"], out / "thumbnail.jpg")
+
     desc = description(outline, starts, out, cfg)
     (out / "description.txt").write_text(f"{outline['video_title']}\n\n{desc}\n")
     log(f"Video ready: {video}")
@@ -96,7 +133,7 @@ def main():
         return
     from factory.publish import upload
     video_id = upload(video, thumb, outline, desc, cfg)
-    with open(DONE, "a") as f:
+    with open(ROOT / "published" / f"{fmt}.txt", "a") as f:
         f.write(outline["topic"] + "\n")
     (out / "youtube_id.txt").write_text(video_id)
 

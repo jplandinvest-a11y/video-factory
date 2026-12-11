@@ -1,29 +1,42 @@
-# Sleep-History Video Factory: setup
+# Faceless YouTube Video Factory: setup
 
-The factory makes one long, calm history video per run:
+The factory makes one finished video per run, in one of two formats:
 
-1. **Claude** plans the video (title, chapters, picture ideas) and writes the narration chapter by chapter.
-2. **ElevenLabs** reads it aloud.
-3. **Pictures**: real public-domain paintings and maps from Wikimedia Commons where one fits,
-   otherwise an AI painting in a consistent oil-painting style (OpenAI image API).
-4. **ffmpeg** adds a slow pan-and-zoom to each picture, times it to the narration, and joins everything.
-5. It makes a thumbnail and a description with chapter timestamps and art credits, then **uploads to
-   YouTube as a private video**. You review it and publish in YouTube Studio.
+| Format | Example | Length | Look |
+|---|---|---|---|
+| **what-if** (default) | "What If You Were 2 Feet Taller?" | ~5 minutes | a new AI cartoon picture every ~6 seconds, big on-screen captions, energetic narrator |
+| **sleep-history** | "A Day in the Life of a Medieval Peasant" | ~3 hours | real paintings plus AI paintings, slow zoom, calm narrator, chapters |
+
+How a run works:
+
+1. **Claude** writes the script. For *what-if*, a second Claude pass then fact-checks it, because viewers
+   of these channels are quick to point out science mistakes in the comments.
+2. **ElevenLabs** reads it aloud. For *what-if* it also returns the timing of every word, which drives the captions.
+3. **Pictures**: AI images in one consistent style (OpenAI image API). *Sleep-history* uses real public-domain
+   paintings from Wikimedia Commons first.
+4. **ffmpeg** adds slow pan-and-zoom to each picture, times it to the narration, adds captions and joins everything.
+5. It makes the thumbnail and description, then **uploads to YouTube as a private video**. You review it and publish in YouTube Studio.
 
 It runs on **GitHub Actions**: free cloud computers that run the factory on a button press or a schedule.
+Each format has its own settings (`formats/`), topic list (`topics/`) and record of finished topics (`published/`).
+
+**Use one YouTube channel per format.** A channel that mixes sleep stories and What If videos confuses YouTube's
+recommendations. The factory uploads to whichever channel the YouTube connection was made with (Step 2).
 
 ---
 
-## Costs per 3-hour video (rough)
+## Costs (rough)
 
-| Item | Cost |
-|---|---|
-| Claude script (~25,000 words) | about $1-3 |
-| ElevenLabs voice (~150,000 characters) | about a third of the Pro plan ($99/month, 500k credits). The `eleven_flash_v2_5` model uses half the credits. |
-| AI pictures (only where no real artwork fits, about 85 pictures in total) | about $1-5 |
-| GitHub Actions | free on a public repository |
+| | What If (5 min) | Sleep history (3 hours) |
+|---|---|---|
+| Claude script | about $0.30-0.80 | about $1-3 |
+| ElevenLabs voice | ~5,000 characters: the $22/month Creator plan covers about 20 videos | ~150,000 characters: about a third of the $99/month Pro plan |
+| AI pictures | ~50 pictures, about $2-4 | about $1-5 |
+| GitHub Actions | free on a public repository | free on a public repository |
+| **Per video** | **about $3-5** | **about $35+** |
 
-A 6-hour video costs about double. Start with 3 hours (`target_minutes = 180` in `config.toml`).
+The What If format is far cheaper, so it's the better one to start with.
+Tip: videos of 8 minutes or more can show mid-video ads, which pays more per view. Change `target_minutes` to try it.
 
 ---
 
@@ -36,7 +49,7 @@ Never paste keys into chat or into files.
 |---|---|
 | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys (add a few dollars of credit) |
 | `ELEVENLABS_API_KEY` | elevenlabs.io → profile → API Keys |
-| `ELEVENLABS_VOICE_ID` | elevenlabs.io → Voices → pick a calm, deep narrator voice → copy its Voice ID |
+| `ELEVENLABS_VOICE_ID` | elevenlabs.io → Voices → pick a narrator → copy its Voice ID. This is the fallback voice; you can give each format its own voice with `voice_id` in its `formats/*.toml` file (an energetic voice for What If, a calm one for sleep). |
 | `OPENAI_API_KEY` | platform.openai.com → API keys (add a few dollars of credit) |
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | Step 2 below |
 
@@ -70,15 +83,16 @@ Until then, run the factory with **Upload** unticked. It saves the finished vide
 ## Step 3: First run
 
 1. GitHub → your repository → **Actions → Make video → Run workflow**.
-2. Type a topic or leave it empty to use the next line of `topics.txt`. Untick *Upload* for the first run.
-3. It takes about 1-2 hours. Download the results from the run page and watch parts of the video.
+2. Pick the format, type a topic or leave it empty to use the next line of its topic list, and untick *Upload* for the first run.
+3. A What If video takes about 10-20 minutes; a sleep-history video about 1-2 hours.
+   Download the results from the run page and watch the video.
 
 If a run fails part-way, click **Re-run jobs**: it continues from the finished script, audio and pictures.
 
 ## Step 4: Put it on autopilot
 
 When you're happy with a couple of videos, open `.github/workflows/make-video.yml` and remove the `#` from the
-two `schedule` lines (twice a week by default). Add topics to `topics.txt` whenever you like.
+two `schedule` lines (one What If video a day by default). Add topics to `topics/what-if.txt` whenever you like.
 
 ---
 
@@ -87,16 +101,20 @@ two `schedule` lines (twice a week by default). Add topics to `topics.txt` whene
 YouTube's rules on "inauthentic" content demonetize channels that pump out mass-produced, repetitive videos. Protect the channel:
 
 - **Watch at least the start and a few random spots** of every video before publishing. Fix anything wrong.
-- Keep topics varied and specific, and keep the narrator voice and art style consistent so the channel feels like a show.
+- Keep topics varied and specific, and keep the narrator voice, art style and recurring character
+  (`character` in `formats/what-if.toml`) consistent so the channel feels like a show.
+- Use your own style and character. Don't copy another channel's characters, art or titles word for word.
 - The factory sets YouTube's *altered or synthetic content* flag and notes AI narration in the description. Keep both.
-- Use only music you have the rights to (YouTube Audio Library is free). Add a track as `assets/music.mp3` and set `music_file` in `config.toml`.
+- Use only music you have the rights to (YouTube Audio Library is free). Add a track as `assets/music.mp3` and set `music_file` in the format's settings file.
 
-## Settings (`config.toml`)
+## Settings (`formats/what-if.toml` and `formats/sleep-history.toml`)
 
 - `target_minutes`: video length
-- `seconds_per_image`: how often the picture changes
-- `voice.speed`, `voice.stability`: narration feel
-- `images.ai_style`: the look of AI pictures
+- `seconds_per_scene` / `seconds_per_image`: how often the picture changes
+- `captions`: on-screen words (What If)
+- `voice.voice_id`, `voice.speed`, `voice.stability`: narrator and feel
+- `images.ai_style`, `images.character`: the look of the pictures and the recurring main character
 - `youtube.privacy`: `private` (recommended), `unlisted` or `public`
 
-Try the whole pipeline for free, with no keys: `python run.py --test` (makes a 1-minute placeholder video).
+Try the pipeline for free, with no keys: `python run.py --test` (What If) or
+`python run.py --test --format sleep-history`. Both make short placeholder videos.
