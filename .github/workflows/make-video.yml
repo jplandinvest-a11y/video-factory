@@ -1,0 +1,111 @@
+name: Make video
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic (leave empty to use the next one in topics.txt)"
+        required: false
+      upload:
+        description: "Upload to YouTube as private"
+        type: boolean
+        default: true
+  # Turn on the schedule once a manual run has worked: remove the # from the next two lines.
+  # schedule:
+  #   - cron: "17 14 * * 1,4"   # Mondays and Thursdays, 14:17 UTC
+
+permissions:
+  contents: write
+
+concurrency:
+  group: make-video
+  cancel-in-progress: false
+
+jobs:
+  make:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q ffmpeg fonts-dejavu-core
+          pip install -r requirements.txt
+
+      # If a run fails part-way, re-running it picks up the finished script, audio and pictures.
+      - name: Restore unfinished work
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            output/*/outline.json
+            output/*/credits.json
+            output/*/script
+            output/*/audio
+            output/*/images
+          key: work-${{ github.run_id }}
+          restore-keys: work-
+
+      - name: Make the video
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
+          ELEVENLABS_VOICE_ID: ${{ secrets.ELEVENLABS_VOICE_ID }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TOPIC: ${{ inputs.topic }}
+          UPLOAD: ${{ inputs.upload }}
+        run: |
+          args=()
+          if [ -n "$TOPIC" ]; then args+=(--topic "$TOPIC"); fi
+          if [ "$UPLOAD" = "false" ]; then args+=(--no-upload); fi
+          python run.py "${args[@]}"
+
+      - name: Save unfinished work
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            output/*/outline.json
+            output/*/credits.json
+            output/*/script
+            output/*/audio
+            output/*/images
+          key: work-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Keep script, thumbnail and description
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-details
+          path: |
+            output/*/outline.json
+            output/*/script
+            output/*/thumbnail.jpg
+            output/*/description.txt
+          retention-days: 30
+          if-no-files-found: ignore
+
+      - name: Keep the video file (when not uploaded)
+        if: inputs.upload == false
+        uses: actions/upload-artifact@v4
+        with:
+          name: video
+          path: output/*/video.mp4
+          retention-days: 7
+          compression-level: 0
+
+      - name: Record the topic as done
+        if: success()
+        run: |
+          git config user.name "video-factory"
+          git config user.email "video-factory@users.noreply.github.com"
+          git add published.txt
+          git diff --cached --quiet || (git commit -m "Published: $(tail -1 published.txt)" && git push)

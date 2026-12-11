@@ -1,0 +1,22 @@
+# One topic per line. The factory takes the first one not yet in published.txt.
+# Lines starting with # are ignored.
+A Day in the Life of a Medieval Peasant
+Daily Life in Ancient Rome
+How People Lived in Ancient Egypt Along the Nile
+Life on a Viking Farm Through the Seasons
+A Year in a Medieval Monastery
+Life in a Victorian Village
+How the Ancient Greeks Ate, Slept and Worked
+Life on the Oregon Trail
+A Day in Edo Period Japan
+Life in a Medieval Castle in Winter
+Sailors' Lives on an Age of Sail Ship
+The Silk Road Through the Eyes of a Merchant
+Life in Ancient Mesopotamia
+How Peasants Survived the Little Ice Age
+Life of a Roman Legionary Between Battles
+A Day in Tudor London
+Life on a Frontier Homestead
+How People Lived in Ancient China Under the Han
+Life in Renaissance Florence
+Bathing, Medicine and Hygiene in the Middle Ages
