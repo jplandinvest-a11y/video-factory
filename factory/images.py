@@ -58,7 +58,7 @@ def from_commons(query: str, min_width: int) -> tuple[bytes, dict] | None:
 def from_ai(prompt: str, cfg: dict) -> bytes:
     c = cfg["images"]
     body = {"model": c["ai_model"], "prompt": f"{prompt}. Style: {c['ai_style']}",
-            "size": "1536x1024", "quality": c["ai_quality"], "n": 1}
+            "size": c.get("size", "1536x1024"), "quality": c["ai_quality"], "n": 1}
     headers = {"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"}
     for attempt in range(4):
         r = requests.post("https://api.openai.com/v1/images/generations", json=body, headers=headers, timeout=300)

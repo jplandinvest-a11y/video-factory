@@ -1,5 +1,24 @@
 # One topic per line. The factory takes the first one not yet in published/what-if.txt.
 # Lines starting with # are ignored. Mix the categories so the channel never feels repetitive.
+# With style = "story" every topic becomes an adventure where "you" are the hero; the science topics work too.
+
+# Story worlds
+What If Everyone Got a Superpower Except You?
+What If You Could Hear Everyone's Thoughts for One Day?
+What If Every Person Had a Countdown Timer Above Their Head?
+What If Time Became Money?
+What If You Could Rewind Time by Ten Seconds?
+What If You Woke Up One Hundred Years in the Future?
+What If Your Shadow Came to Life?
+What If Every Door Opened to a Random Place on Earth?
+What If You Turned Invisible and Couldn't Turn It Off?
+What If You Had to Live Every Day Twice?
+What If Gravity Flipped Every Night at Midnight?
+What If You Shrank to One Inch Tall?
+What If Everyone's Bank Balance Floated Above Their Head?
+What If You Could Trade Years of Your Life for Cash?
+What If Your Dog Could Talk for One Day?
+What If You Were the Only Person Who Could Still Dream?
 
 # Your body
 What If You Were 2 Feet Taller?

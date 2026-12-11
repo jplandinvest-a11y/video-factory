@@ -6,7 +6,7 @@ on:
       format:
         description: "Video format"
         type: choice
-        options: [what-if, sleep-history]
+        options: [what-if, what-if-short, sleep-history]
         default: what-if
       topic:
         description: "Topic (leave empty to use the next one in the topics list)"

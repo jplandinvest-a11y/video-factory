@@ -1,6 +1,7 @@
 """Make one video from start to finish.
 
     python run.py                                   # next "What If" topic
+    python run.py --format what-if-short            # next vertical Short
     python run.py --format sleep-history            # next sleep-history topic
     python run.py --topic "What If You Never Slept Again?"
     python run.py --no-upload                       # make the video but don't upload it
@@ -71,6 +72,8 @@ def fake_whatif(out: Path, cfg: dict):
         step = 3.5 / len(words)
         timing = [[w, k * step, (k + 0.8) * step] for k, w in enumerate(words)]
         voiced.append((_fake_audio(out / "audio" / f"s{i:03d}.mp3", 4), timing))
+    if cfg["video"]["height"] > cfg["video"]["width"]:
+        outline["thumbnail_text"] = "Two Feet Taller"
     images = [_fake_image(out / "images" / f"s{i:03d}.jpg", cfg) for i in range(len(lines))]
     return outline, voiced, images, _fake_image(out / "images" / "thumbnail_base.jpg", cfg)
 
@@ -98,7 +101,7 @@ def main():
         out = OUTPUT / fmt / slugify(topic)
         out.mkdir(parents=True, exist_ok=True)   # re-running resumes where it stopped
 
-    if fmt == "what-if":
+    if fmt.startswith("what-if"):
         from factory import whatif
         if args.test:
             outline, voiced, images, thumb_base = fake_whatif(out, cfg)
@@ -106,7 +109,7 @@ def main():
             outline = whatif.plan(topic, out, cfg)
             voiced = whatif.voice(outline, out, cfg)
             images, thumb_base = whatif.pictures(outline, out, cfg)
-        video = whatif.render(voiced, images, out, cfg)
+        video = whatif.render(voiced, images, out, cfg, title=outline["thumbnail_text"])
         thumb = thumbnail(thumb_base, outline["thumbnail_text"], out / "thumbnail.jpg", top=True)
         starts = []
     else:

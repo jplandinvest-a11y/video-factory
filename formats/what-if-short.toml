@@ -1,0 +1,54 @@
+# "What If...?" Shorts: vertical 30-60 second mini-stories with a title bar on top and captions in the middle.
+# Post these on the same channel as the long What If videos: they bring in new viewers.
+# Change these, commit, and the next run uses them.
+
+[channel]
+name = "What If Lab"               # placeholder until you pick the real channel name
+language = "English"
+
+[video]
+target_minutes = 0.75              # about 45 seconds (Shorts can be up to 3 minutes)
+words_per_minute = 170
+seconds_per_scene = 4              # Shorts need an even faster pace
+fps = 30
+width = 1080
+height = 1920
+captions = true                    # big bold words on screen, 3 at a time
+title_bar = true                   # the video's hook words in a dark bar at the top, the whole time
+music_file = ""                    # optional: path to a royalty-free track in assets/, looped quietly
+music_volume_db = -20
+music_credit = ""                  # credit line(s) the track's licence asks for, added to the description
+
+[script]
+style = "story"                    # "story": you are the hero of an adventure | "science": a fact-packed explainer
+
+[claude]
+model = "claude-opus-5-5"
+effort = "high"
+fact_check = true                  # a second pass that fixes factual mistakes and plot holes
+
+[voice]
+# ElevenLabs. Pick an energetic, clear narrator; put its Voice ID here,
+# or it falls back to the ELEVENLABS_VOICE_ID secret.
+voice_id = ""
+model_id = "eleven_multilingual_v2"
+stability = 0.45                   # lower = more expressive
+similarity_boost = 0.75
+speed = 1.05
+
+[images]
+ai_model = "gpt-image-1"
+ai_quality = "medium"
+size = "1024x1536"                 # tall
+# One consistent look for the whole channel. For a cinematic movie-poster look instead, try:
+# "cinematic, dramatic lighting, ultra-detailed digital matte painting, epic scale, no text"
+ai_style = "bold colourful 2D cartoon illustration, thick clean outlines, flat shading, expressive characters, cinematic composition, high contrast, no text, no lettering, no logos"
+parallel = 6
+# A recurring main character who stands in for "you" in every video. Make it your own.
+character = "a cheerful young adult with messy red hair, round glasses, a yellow raincoat and blue sneakers"
+
+[youtube]
+privacy = "private"                # you review, then publish in YouTube Studio
+category_id = "28"                 # Science & Technology
+contains_synthetic_media = true
+default_tags = ["what if", "shorts", "hypothetical", "animation", "story"]

@@ -49,6 +49,10 @@ def description(outline: dict, starts: list[float], out: Path, cfg: dict) -> str
         lines.append("Illustrations are AI-generated.")
     elif any(c.get("ai") for c in credits.values()):
         lines.append("Some illustrations are AI-generated paintings.")
+    if cfg["video"].get("music_credit"):
+        lines += ["", "Music:", cfg["video"]["music_credit"].strip()]
+    if cfg["video"]["height"] > cfg["video"]["width"]:
+        lines += ["", "#shorts #whatif"]
     if art:
         lines += ["", "Public-domain artwork via Wikimedia Commons:"]
         seen = set()

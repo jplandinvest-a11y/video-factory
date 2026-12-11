@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parent.parent
 OUTPUT = ROOT / "output"
 
 
-FORMATS = ("what-if", "sleep-history")
+FORMATS = ("what-if", "what-if-short", "sleep-history")
 
 
 def load_config(fmt: str) -> dict:
