@@ -4,7 +4,8 @@ The factory makes one finished video per run, in one of two formats:
 
 | Format | Example | Length | Look |
 |---|---|---|---|
-| **what-if** (default) | "What If You Were 2 Feet Taller?" | ~5 minutes | a new AI cartoon picture every ~6 seconds, big on-screen captions, energetic narrator |
+| **what-if** (default) | "What If Everyone Got a Superpower Except You?" | ~10 minutes | a story where "you" are the hero, with a recurring cast; a new AI cartoon picture every ~6 seconds and big on-screen captions. Set `style = "science"` for fact-packed explainers instead. |
+| **what-if-short** | "What If Your Phone Battery Was Your Life?" | ~45 seconds, vertical | a mini-story with a title bar on top and captions in the middle. Post on the same channel as the long What If videos. |
 | **sleep-history** | "A Day in the Life of a Medieval Peasant" | ~3 hours | real paintings plus AI paintings, slow zoom, calm narrator, chapters |
 
 How a run works:
@@ -27,16 +28,19 @@ recommendations. The factory uploads to whichever channel the YouTube connection
 
 ## Costs (rough)
 
-| | What If (5 min) | Sleep history (3 hours) |
-|---|---|---|
-| Claude script | about $0.30-0.80 | about $1-3 |
-| ElevenLabs voice | ~5,000 characters: the $22/month Creator plan covers about 20 videos | ~150,000 characters: about a third of the $99/month Pro plan |
-| AI pictures | ~50 pictures, about $2-4 | about $1-5 |
-| GitHub Actions | free on a public repository | free on a public repository |
-| **Per video** | **about $3-5** | **about $35+** |
+| | What If Short (45 s) | What If (10 min) | Sleep history (3 hours) |
+|---|---|---|---|
+| Claude script | about $0.10-0.30 | about $0.50-1.50 | about $1-3 |
+| ElevenLabs voice | ~800 characters | ~9,500 characters: the $22/month Creator plan covers about 10 videos | ~150,000 characters: about a third of the $99/month Pro plan |
+| AI pictures | ~12 pictures, about $0.50-1 | ~100 pictures, about $4-7 | about $1-5 |
+| GitHub Actions | free on a public repository | free on a public repository | free on a public repository |
+| **Per video** | **about $1** | **about $6-10** | **about $35+** |
 
-The What If format is far cheaper, so it's the better one to start with.
-Tip: videos of 8 minutes or more can show mid-video ads, which pays more per view. Change `target_minutes` to try it.
+The What If formats are far cheaper, so they're the better place to start. A good rhythm: one long What If video
+a week plus a Short most days. Long videos of 8 minutes or more can show mid-video ads, which pays more per view.
+
+**Music:** free Creative Commons tracks (for example Kevin MacLeod at incompetech.com, or the YouTube Audio Library)
+work well. Put a track in `assets/`, set `music_file`, and paste the credit the licence asks for into `music_credit`.
 
 ---
 
