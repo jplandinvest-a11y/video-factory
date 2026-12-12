@@ -1,4 +1,4 @@
-"""Step 2: ElevenLabs reads each chapter aloud."""
+"""Step 2: the narrator reads each chapter aloud (free Kokoro voice, or ElevenLabs)."""
 import os
 import re
 import time
@@ -6,6 +6,7 @@ from pathlib import Path
 
 import requests
 
+from . import kokoro_voice
 from .common import log, run
 
 API = "https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128"
@@ -56,14 +57,18 @@ def _tts(text: str, prev: str, nxt: str, cfg: dict, voice_id: str) -> bytes:
 
 
 def narrate(chapter_files: list[Path], out: Path, cfg: dict) -> list[Path]:
-    voice_id = cfg["voice"]["voice_id"] or os.environ.get("ELEVENLABS_VOICE_ID", "")
-    if not voice_id:
+    free = cfg["voice"].get("provider", "elevenlabs") == "kokoro"
+    voice_id = "" if free else (cfg["voice"]["voice_id"] or os.environ.get("ELEVENLABS_VOICE_ID", ""))
+    if not free and not voice_id:
         raise RuntimeError("Set ELEVENLABS_VOICE_ID (a secret) or voice.voice_id in formats/sleep-history.toml")
     audio_dir = out / "audio"
     audio_dir.mkdir(exist_ok=True)
     results = []
     for i, script in enumerate(chapter_files):
         final = audio_dir / f"{script.stem}.mp3"
+        if free and not final.exists():
+            log(f"Voicing {script.stem} (free voice)")
+            kokoro_voice.speak(script.read_text(), final, cfg)
         if not final.exists():
             chunks = split_text(script.read_text())
             log(f"Voicing {script.stem} ({len(chunks)} parts)")

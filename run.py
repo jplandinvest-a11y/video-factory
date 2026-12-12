@@ -66,7 +66,12 @@ def fake_whatif(out: Path, cfg: dict):
                "scenes": [{"narration": n, "image_prompt": ""} for n in lines]}
     for d in ("audio", "images"):
         (out / d).mkdir()
-    voiced = []
+    if cfg["voice"].get("provider") == "kokoro":   # the free voice costs nothing, so the test uses it for real
+        from factory import whatif
+        voiced = whatif.voice(outline, out, cfg)
+        lines = []
+    else:
+        voiced = []
     for i, text in enumerate(lines):
         words = text.split()
         step = 3.5 / len(words)
@@ -74,7 +79,7 @@ def fake_whatif(out: Path, cfg: dict):
         voiced.append((_fake_audio(out / "audio" / f"s{i:03d}.mp3", 4), timing))
     if cfg["video"]["height"] > cfg["video"]["width"]:
         outline["thumbnail_text"] = "Two Feet Taller"
-    images = [_fake_image(out / "images" / f"s{i:03d}.jpg", cfg) for i in range(len(lines))]
+    images = [_fake_image(out / "images" / f"s{i:03d}.jpg", cfg) for i in range(len(outline["scenes"]))]
     return outline, voiced, images, _fake_image(out / "images" / "thumbnail_base.jpg", cfg)
 
 

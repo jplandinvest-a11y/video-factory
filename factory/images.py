@@ -55,8 +55,34 @@ def from_commons(query: str, min_width: int) -> tuple[bytes, dict] | None:
     return None
 
 
+CLOUDFLARE = "https://api.cloudflare.com/client/v4/accounts/{account}/ai/run/{model}"
+
+
+def from_cloudflare(prompt: str, cfg: dict) -> bytes:
+    """Free pictures: Flux (Apache 2.0, fine for monetized videos) on Cloudflare's free daily allowance."""
+    c = cfg["images"]
+    url = CLOUDFLARE.format(account=os.environ["CLOUDFLARE_ACCOUNT_ID"],
+                            model=c.get("cf_model", "@cf/black-forest-labs/flux-1-schnell"))
+    body = {"prompt": f"{prompt}. Style: {c['ai_style']}"[:2000], "steps": int(c.get("cf_steps", 4))}
+    headers = {"Authorization": f"Bearer {os.environ['CLOUDFLARE_API_TOKEN']}"}
+    for attempt in range(5):
+        r = requests.post(url, json=body, headers=headers, timeout=180)
+        if r.status_code == 200 and r.json().get("result", {}).get("image"):
+            return base64.b64decode(r.json()["result"]["image"])
+        if "allocation" in r.text.lower() or "neurons" in r.text.lower():
+            raise RuntimeError("Cloudflare's free picture allowance for today is used up. The pictures made so far "
+                               "are saved: run the video again tomorrow and it carries on where it stopped.")
+        if r.status_code in (429, 500, 502, 503, 504) and attempt < 4:
+            time.sleep(10 * (attempt + 1))
+            continue
+        raise RuntimeError(f"Cloudflare picture error {r.status_code}: {r.text[:300]}")
+    raise RuntimeError("Cloudflare pictures kept failing")
+
+
 def from_ai(prompt: str, cfg: dict) -> bytes:
     c = cfg["images"]
+    if c.get("provider", "openai") == "cloudflare":
+        return from_cloudflare(prompt, cfg)
     body = {"model": c["ai_model"], "prompt": f"{prompt}. Style: {c['ai_style']}",
             "size": c.get("size", "1536x1024"), "quality": c["ai_quality"], "n": 1}
     headers = {"Authorization": f"Bearer {os.environ['OPENAI_API_KEY']}"}

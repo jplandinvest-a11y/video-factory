@@ -12,6 +12,7 @@ import anthropic
 import requests
 from PIL import Image
 
+from . import kokoro_voice
 from .common import duration, log, read_json, run, write_json
 from .images import _fit, from_ai
 from .render import _ken_burns
@@ -190,8 +191,9 @@ def _words(alignment: dict) -> list[list]:
 
 def voice(outline: dict, out: Path, cfg: dict) -> list[tuple[Path, list]]:
     v = cfg["voice"]
-    voice_id = v["voice_id"] or os.environ.get("ELEVENLABS_VOICE_ID", "")
-    if not voice_id:
+    free = v.get("provider", "elevenlabs") == "kokoro"
+    voice_id = "" if free else (v["voice_id"] or os.environ.get("ELEVENLABS_VOICE_ID", ""))
+    if not free and not voice_id:
         raise RuntimeError("Set voice.voice_id in formats/what-if.toml or the ELEVENLABS_VOICE_ID secret")
     audio_dir = out / "audio"
     audio_dir.mkdir(exist_ok=True)
@@ -200,6 +202,8 @@ def voice(outline: dict, out: Path, cfg: dict) -> list[tuple[Path, list]]:
     log(f"Voicing {len(scenes)} scenes")
     for i, scene in enumerate(scenes):
         mp3, timing = audio_dir / f"s{i + 1:03d}.mp3", audio_dir / f"s{i + 1:03d}.json"
+        if free and not (mp3.exists() and timing.exists()):
+            write_json(timing, kokoro_voice.speak(scene["narration"], mp3, cfg))
         if not (mp3.exists() and timing.exists()):
             body = {
                 "text": scene["narration"],

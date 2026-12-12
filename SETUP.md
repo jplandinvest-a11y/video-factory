@@ -28,13 +28,19 @@ recommendations. The factory uploads to whichever channel the YouTube connection
 
 ## Costs (rough)
 
+The factory starts on the **free setup**: a free open-source voice (Kokoro) and free pictures (Flux on
+Cloudflare's free daily allowance). Both licences allow monetized videos. The only cost is Claude.
+
 | | What If Short (45 s) | What If (10 min) | Sleep history (3 hours) |
 |---|---|---|---|
 | Claude script | about $0.10-0.30 | about $0.50-1.50 | about $1-3 |
-| ElevenLabs voice | ~800 characters | ~9,500 characters: the $22/month Creator plan covers about 10 videos | ~150,000 characters: about a third of the $99/month Pro plan |
-| AI pictures | ~12 pictures, about $0.50-1 | ~100 pictures, about $4-7 | about $1-5 |
+| Voice (free Kokoro) | $0 | $0 | $0 |
+| Pictures (free Cloudflare) | $0, ~10 pictures | $0, ~100 pictures (may take 2 days of free allowance) | $0 |
 | GitHub Actions | free on a public repository | free on a public repository | free on a public repository |
-| **Per video** | **about $1** | **about $6-10** | **about $35+** |
+| **Per video** | **about $0.20** | **about $1** | **about $2** |
+
+**Upgrading later**, once the channel earns: set `provider = "elevenlabs"` under `[voice]` (more expressive voice,
+from $22/month) and/or `provider = "openai"` under `[images]` (about $4-7 per long video) in the format's file.
 
 The What If formats are far cheaper, so they're the better place to start. A good rhythm: one long What If video
 a week plus a Short most days. Long videos of 8 minutes or more can show mid-video ads, which pays more per view.
@@ -52,9 +58,10 @@ Never paste keys into chat or into files.
 | Secret name | Where to get it |
 |---|---|
 | `ANTHROPIC_API_KEY` | console.anthropic.com → API Keys (add a few dollars of credit) |
-| `ELEVENLABS_API_KEY` | elevenlabs.io → profile → API Keys |
-| `ELEVENLABS_VOICE_ID` | elevenlabs.io → Voices → pick a narrator → copy its Voice ID. This is the fallback voice; you can give each format its own voice with `voice_id` in its `formats/*.toml` file (an energetic voice for What If, a calm one for sleep). |
-| `OPENAI_API_KEY` | platform.openai.com → API keys (add a few dollars of credit) |
+| `CLOUDFLARE_ACCOUNT_ID` | dash.cloudflare.com → sign up free → **Account ID** is shown on the right of the account home page (or under **Workers & Pages**). Not secret, but store it here anyway. |
+| `CLOUDFLARE_API_TOKEN` | dash.cloudflare.com → profile icon → **My Profile → API Tokens → Create Token** → template **Workers AI** → Create. Copy it straight into GitHub. |
+| *(only if you upgrade)* `ELEVENLABS_API_KEY`, `ELEVENLABS_VOICE_ID` | elevenlabs.io → profile → API Keys; Voices → copy a Voice ID |
+| *(only if you upgrade)* `OPENAI_API_KEY` | platform.openai.com → API keys |
 | `YOUTUBE_CLIENT_ID`, `YOUTUBE_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN` | Step 2 below |
 
 ## Step 2: Connect YouTube (one time, about 15 minutes)
@@ -96,7 +103,9 @@ If a run fails part-way, click **Re-run jobs**: it continues from the finished s
 ## Step 4: Put it on autopilot
 
 When you're happy with a couple of videos, open `.github/workflows/make-video.yml` and remove the `#` from the
-two `schedule` lines (one What If video a day by default). Add topics to `topics/what-if.txt` whenever you like.
+three `schedule` lines: a Short every weekday morning and a long video every Saturday, all uploaded as private
+for you to review. **Changing the voice:** in `formats/what-if.toml`, set `kokoro_voice` (try am_michael,
+am_fenrir, am_puck, af_heart, af_bella, bm_george). Add topics to `topics/what-if.txt` whenever you like.
 
 ---
 

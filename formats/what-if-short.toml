@@ -28,15 +28,25 @@ effort = "high"
 fact_check = true                  # a second pass that fixes factual mistakes and plot holes
 
 [voice]
-# ElevenLabs. Pick an energetic, clear narrator; put its Voice ID here,
-# or it falls back to the ELEVENLABS_VOICE_ID secret.
+# provider = "kokoro": the free voice (no account needed, fine for monetized videos).
+# Voices to try: am_michael, am_fenrir, am_puck, af_heart, af_bella, bm_george, bm_fable
+# provider = "elevenlabs": the paid, more expressive voice (needs the ELEVENLABS_* secrets).
+provider = "kokoro"
+kokoro_voice = "am_michael"
+kokoro_lang = "en-us"
+speed = 1.05
+# ElevenLabs settings (used only when provider = "elevenlabs")
 voice_id = ""
 model_id = "eleven_multilingual_v2"
 stability = 0.45                   # lower = more expressive
 similarity_boost = 0.75
-speed = 1.05
 
 [images]
+# provider = "cloudflare": free pictures (Flux, fine for monetized videos) on Cloudflare's free daily allowance.
+# provider = "openai": paid pictures (needs the OPENAI_API_KEY secret).
+provider = "cloudflare"
+cf_model = "@cf/black-forest-labs/flux-1-schnell"
+cf_steps = 6                       # 4 = fastest/cheapest, 8 = most detail
 ai_model = "gpt-image-1"
 ai_quality = "medium"
 size = "1024x1536"                 # tall
